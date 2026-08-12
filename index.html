@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Misión Circunferencia — Juego de Geometría 5to</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0B1B33;
+    --navy2:#122a4d;
+    --cyan:#4FD1E8;
+    --coral:#F2965C;
+    --yellow:#FFD866;
+    --lavender:#B39CFF;
+    --green:#3FD68E;
+    --red:#FF6B6B;
+    --white:#F7FAFC;
+    font-size: 16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(79,209,232,0.15), transparent 40%),
+      radial-gradient(circle at 85% 75%, rgba(179,156,255,0.18), transparent 45%),
+      var(--navy);
+    font-family:'Nunito', sans-serif;
+    color:var(--white);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px 14px;
+    overflow-x:hidden;
+  }
+
+  /* decorative orbiting circles */
+  .orbit-deco{
+    position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;
+  }
+  .ring{
+    position:absolute; border:1.5px solid rgba(79,209,232,0.18); border-radius:50%;
+  }
+  .ring.r1{ width:520px; height:520px; top:-180px; left:-160px; }
+  .ring.r2{ width:340px; height:340px; bottom:-140px; right:-100px; border-color:rgba(179,156,255,0.16); }
+  .planet{
+    position:absolute; width:10px; height:10px; border-radius:50%; background:var(--coral);
+    top:-180px; left:-160px;
+    animation: spin 18s linear infinite;
+    transform-origin: 260px 260px;
+  }
+  @media (prefers-reduced-motion: reduce){ .planet{ animation:none; } }
+  @keyframes spin{ from{ transform: rotate(0deg) translateX(260px) rotate(0deg);} to{ transform: rotate(360deg) translateX(260px) rotate(-360deg);} }
+
+  .app{
+    position:relative; z-index:1;
+    width:100%; max-width:640px;
+  }
+
+  .card{
+    background: linear-gradient(180deg, var(--navy2), #0d2141);
+    border:1.5px solid rgba(255,255,255,0.08);
+    border-radius:26px;
+    padding:30px 28px 26px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+
+  header{ text-align:center; margin-bottom:18px; }
+  .eyebrow{
+    font-family:'Baloo 2', sans-serif; font-weight:700; letter-spacing:0.14em;
+    text-transform:uppercase; font-size:0.72rem; color:var(--cyan); margin:0 0 6px;
+  }
+  h1{
+    font-family:'Baloo 2', sans-serif; font-weight:800; font-size:1.7rem; margin:0 0 6px;
+    color:var(--white);
+  }
+  .subtitle{ font-size:0.92rem; color:#A9BBD6; margin:0; }
+
+  .progress-wrap{
+    display:flex; align-items:center; gap:12px; margin:20px 0 6px;
+  }
+  .progress-track{
+    flex:1; height:10px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; border-radius:999px;
+    background:linear-gradient(90deg, var(--cyan), var(--lavender));
+    width:0%; transition:width .4s ease;
+  }
+  .progress-label{ font-family:'Baloo 2',sans-serif; font-size:0.82rem; font-weight:700; color:#A9BBD6; white-space:nowrap;}
+  .score-pill{
+    display:inline-flex; align-items:center; gap:6px; background:rgba(255,216,102,0.12);
+    border:1px solid rgba(255,216,102,0.35); color:var(--yellow); font-weight:800;
+    font-family:'Baloo 2',sans-serif; padding:5px 14px; border-radius:999px; font-size:0.82rem;
+    margin-bottom:18px;
+  }
+
+  .qtext{
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:1.18rem; line-height:1.45;
+    margin: 6px 0 20px; color:var(--white);
+  }
+
+  .options{ display:flex; flex-direction:column; gap:11px; }
+  .opt{
+    display:flex; align-items:center; gap:12px; text-align:left;
+    background:rgba(255,255,255,0.04); border:1.5px solid rgba(255,255,255,0.12);
+    color:var(--white); border-radius:14px; padding:13px 16px; font-family:'Nunito',sans-serif;
+    font-size:0.98rem; font-weight:600; cursor:pointer; transition:all .15s ease; width:100%;
+  }
+  .opt:hover:not(:disabled){ background:rgba(79,209,232,0.1); border-color:var(--cyan); transform:translateY(-1px); }
+  .opt:disabled{ cursor:default; }
+  .opt .letter{
+    flex:none; width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.08);
+    display:flex; align-items:center; justify-content:center; font-family:'Baloo 2',sans-serif;
+    font-weight:700; font-size:0.85rem; color:var(--cyan);
+  }
+  .opt.correct{ background:rgba(63,214,142,0.16); border-color:var(--green); }
+  .opt.correct .letter{ background:var(--green); color:var(--navy); }
+  .opt.incorrect{ background:rgba(255,107,107,0.14); border-color:var(--red); }
+  .opt.incorrect .letter{ background:var(--red); color:var(--navy); }
+  .opt.dim{ opacity:0.45; }
+
+  .feedback{
+    margin-top:16px; padding:13px 16px; border-radius:14px; font-size:0.92rem; line-height:1.5;
+    display:none; font-weight:600;
+  }
+  .feedback.show{ display:block; animation:fadein .25s ease; }
+  .feedback.ok{ background:rgba(63,214,142,0.12); border:1px solid rgba(63,214,142,0.4); color:#B7F3D3; }
+  .feedback.bad{ background:rgba(255,107,107,0.1); border:1px solid rgba(255,107,107,0.4); color:#FFC9C9; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(-4px);} to{opacity:1; transform:translateY(0);} }
+
+  .next-btn{
+    margin-top:20px; width:100%; padding:14px; border:none; border-radius:14px;
+    background:linear-gradient(90deg, var(--cyan), var(--lavender)); color:var(--navy);
+    font-family:'Baloo 2',sans-serif; font-weight:800; font-size:1rem; cursor:pointer;
+    display:none; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 8px 22px rgba(79,209,232,0.25);
+  }
+  .next-btn.show{ display:flex; }
+  .next-btn:active{ transform:scale(0.98); }
+
+  /* results screen */
+  .results{ display:none; text-align:center; }
+  .results.show{ display:block; }
+  .results .medal{ font-size:3.2rem; margin-bottom:6px; }
+  .results h2{ font-family:'Baloo 2',sans-serif; font-size:1.5rem; margin:6px 0 2px; }
+  .results .score-big{
+    font-family:'Baloo 2',sans-serif; font-weight:800; font-size:2.6rem;
+    background:linear-gradient(90deg, var(--cyan), var(--lavender));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    margin:10px 0 4px;
+  }
+  .results p.msg{ color:#A9BBD6; font-size:0.96rem; margin:0 0 22px; }
+  .retry-btn{
+    width:100%; padding:14px; border:none; border-radius:14px;
+    background:linear-gradient(90deg, var(--coral), var(--yellow)); color:var(--navy);
+    font-family:'Baloo 2',sans-serif; font-weight:800; font-size:1rem; cursor:pointer;
+  }
+  .retry-btn:active{ transform:scale(0.98); }
+
+  .quiz-body{ display:block; }
+  .quiz-body.hide{ display:none; }
+
+  footer.credit{
+    text-align:center; margin-top:16px; font-size:0.76rem; color:#5E7398;
+  }
+</style>
+</head>
+<body>
+
+<div class="orbit-deco" aria-hidden="true">
+  <div class="ring r1"></div>
+  <div class="ring r2"></div>
+  <div class="planet"></div>
+</div>
+
+<div class="app">
+  <div class="card">
+    <header>
+      <p class="eyebrow">Geometría · 5to de Primaria</p>
+      <h1>🪐 Misión Circunferencia</h1>
+      <p class="subtitle">Pon a prueba lo que aprendiste sobre el centro, radio, diámetro, cuerda y arco.</p>
+    </header>
+
+    <div class="quiz-body" id="quizBody">
+      <div class="progress-wrap">
+        <span class="progress-label" id="qLabel">Pregunta 1/10</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="score-pill">⭐ <span id="scoreLabel">0</span> puntos</div>
+
+      <p class="qtext" id="qText"></p>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextBtn">Siguiente pregunta →</button>
+    </div>
+
+    <div class="results" id="results">
+      <div class="medal" id="medal">🏆</div>
+      <h2 id="resultTitle">¡Misión completada!</h2>
+      <div class="score-big"><span id="finalScore">0</span>/10</div>
+      <p class="msg" id="resultMsg"></p>
+      <button class="retry-btn" id="retryBtn">🔁 Jugar de nuevo</button>
+    </div>
+  </div>
+  <footer class="credit">Ficha de Geometría · Tema: Circunferencia · 5to grado de Primaria</footer>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "¿Qué es la circunferencia?",
+    options: [
+      "Una curva cerrada y plana cuyos puntos equidistan de un centro",
+      "Una figura formada por tres lados rectos",
+      "La región interior de un círculo",
+      "Un punto sin forma ni tamaño"
+    ],
+    correct: 0,
+    explain: "La circunferencia es una curva cerrada y plana: todos sus puntos están a la misma distancia de un punto interior llamado centro."
+  },
+  {
+    q: "¿Cómo se llama el punto que está a la misma distancia de todos los puntos de la circunferencia?",
+    options: ["Radio", "Diámetro", "Centro", "Arco"],
+    correct: 2,
+    explain: "El centro es el punto interior del cual equidistan todos los puntos de la circunferencia."
+  },
+  {
+    q: "¿Cómo se llama el segmento que une el centro con cualquier punto de la circunferencia?",
+    options: ["Cuerda", "Radio", "Diámetro", "Arco"],
+    correct: 1,
+    explain: "El radio une el centro con un punto de la circunferencia."
+  },
+  {
+    q: "¿Cómo se llama el segmento que pasa por el centro y une dos puntos de la circunferencia?",
+    options: ["Diámetro", "Cuerda", "Radio", "Arco"],
+    correct: 0,
+    explain: "El diámetro pasa por el centro y une dos puntos de la circunferencia."
+  },
+  {
+    q: "¿Cómo se llama el segmento que une dos puntos de la circunferencia SIN pasar por el centro?",
+    options: ["Diámetro", "Cuerda", "Radio", "Centro"],
+    correct: 1,
+    explain: "La cuerda une dos puntos de la circunferencia sin pasar por el centro."
+  },
+  {
+    q: "¿Cómo se llama la parte curva de la circunferencia entre dos de sus puntos?",
+    options: ["Radio", "Diámetro", "Arco", "Cuerda"],
+    correct: 2,
+    explain: "El arco es la porción curva de la circunferencia comprendida entre dos puntos."
+  },
+  {
+    q: "Si el radio de una circunferencia mide 6 cm, ¿cuánto mide su diámetro?",
+    options: ["3 cm", "6 cm", "12 cm", "18 cm"],
+    correct: 2,
+    explain: "El diámetro es el doble del radio: 6 cm × 2 = 12 cm."
+  },
+  {
+    q: "Si el diámetro de una circunferencia mide 20 cm, ¿cuánto mide su radio?",
+    options: ["40 cm", "10 cm", "5 cm", "20 cm"],
+    correct: 1,
+    explain: "El radio es la mitad del diámetro: 20 cm ÷ 2 = 10 cm."
+  },
+  {
+    q: "¿Cuál de estas afirmaciones es verdadera?",
+    options: [
+      "El diámetro es la cuerda más larga de la circunferencia",
+      "El radio mide el doble del diámetro",
+      "El arco es un segmento recto",
+      "El centro está sobre la circunferencia"
+    ],
+    correct: 0,
+    explain: "Como el diámetro pasa por el centro uniendo dos puntos de la circunferencia, es la cuerda de mayor longitud posible."
+  },
+  {
+    q: "¿Cuál de estos elementos NO pertenece a la circunferencia?",
+    options: ["Radio", "Vértice", "Cuerda", "Arco"],
+    correct: 1,
+    explain: "'Vértice' es un elemento de polígonos (como triángulos o cuadriláteros), no de la circunferencia."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+const qLabel = document.getElementById('qLabel');
+const progressFill = document.getElementById('progressFill');
+const scoreLabel = document.getElementById('scoreLabel');
+const qText = document.getElementById('qText');
+const optionsWrap = document.getElementById('options');
+const feedback = document.getElementById('feedback');
+const nextBtn = document.getElementById('nextBtn');
+const quizBody = document.getElementById('quizBody');
+const results = document.getElementById('results');
+
+function loadQuestion(){
+  answered = false;
+  const item = questions[current];
+  qLabel.textContent = `Pregunta ${current+1}/10`;
+  progressFill.style.width = `${(current/10)*100}%`;
+  scoreLabel.textContent = score;
+  qText.textContent = item.q;
+  feedback.className = 'feedback';
+  feedback.textContent = '';
+  nextBtn.classList.remove('show');
+
+  optionsWrap.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span class="letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.addEventListener('click', () => selectAnswer(i, btn));
+    optionsWrap.appendChild(btn);
+  });
+}
+
+function selectAnswer(i, btnEl){
+  if (answered) return;
+  answered = true;
+  const item = questions[current];
+  const allBtns = optionsWrap.querySelectorAll('.opt');
+  allBtns.forEach(b => b.disabled = true);
+
+  if (i === item.correct){
+    score++;
+    btnEl.classList.add('correct');
+    feedback.className = 'feedback ok show';
+    feedback.textContent = '✅ ¡Correcto! ' + item.explain;
+  } else {
+    btnEl.classList.add('incorrect');
+    allBtns[item.correct].classList.add('correct');
+    feedback.className = 'feedback bad show';
+    feedback.textContent = '❌ No es correcto. ' + item.explain;
+  }
+  allBtns.forEach((b, idx) => { if (idx !== i && idx !== item.correct) b.classList.add('dim'); });
+  scoreLabel.textContent = score;
+  progressFill.style.width = `${((current+1)/10)*100}%`;
+  nextBtn.classList.add('show');
+  nextBtn.textContent = current < questions.length - 1 ? 'Siguiente pregunta →' : 'Ver resultado 🏁';
+}
+
+nextBtn.addEventListener('click', () => {
+  current++;
+  if (current < questions.length){
+    loadQuestion();
+  } else {
+    showResults();
+  }
+});
+
+function showResults(){
+  quizBody.classList.add('hide');
+  results.classList.add('show');
+  document.getElementById('finalScore').textContent = score;
+  let medal, title, msg;
+  if (score === 10){
+    medal = '🏆'; title = '¡Puntaje perfecto!';
+    msg = '¡Excelente! Dominas todos los elementos de la circunferencia: centro, radio, diámetro, cuerda y arco.';
+  } else if (score >= 7){
+    medal = '🥈'; title = '¡Muy bien hecho!';
+    msg = 'Tienes un buen dominio del tema. Repasa las preguntas que fallaste y vuelve a intentarlo.';
+  } else if (score >= 5){
+    medal = '🥉'; title = '¡Vas por buen camino!';
+    msg = 'Ya conoces varios elementos de la circunferencia. Repasa tu ficha y vuelve a jugar para mejorar tu puntaje.';
+  } else {
+    medal = '🚀'; title = '¡Sigue practicando!';
+    msg = 'Repasa la definición de circunferencia y sus elementos (centro, radio, diámetro, cuerda y arco), luego vuelve a intentarlo.';
+  }
+  document.getElementById('medal').textContent = medal;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMsg').textContent = msg;
+}
+
+document.getElementById('retryBtn').addEventListener('click', () => {
+  current = 0; score = 0;
+  results.classList.remove('show');
+  quizBody.classList.remove('hide');
+  loadQuestion();
+});
+
+loadQuestion();
+</script>
+</body>
+</html>
